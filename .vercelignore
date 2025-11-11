@@ -1,0 +1,6 @@
+# Cloudflare Pages 部署配置
+# 这是一个纯静态 HTML 应用，无需构建步骤
+
+# 如果需要自定义路由，可以添加 _redirects 文件
+# 但对于单页应用，index.html 已经足够
+

@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文本顺序转换工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 1200px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 40px;
+            font-size: 1.1em;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .input-section, .output-section {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .section-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .btn-clear {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn-clear:hover {
+            background: #d32f2f;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(244, 67, 54, 0.3);
+        }
+
+        .btn-copy {
+            background: #4caf50;
+            color: white;
+        }
+
+        .btn-copy:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(76, 175, 80, 0.3);
+        }
+
+        .btn-example {
+            background: #2196f3;
+            color: white;
+        }
+
+        .btn-example:hover {
+            background: #1976d2;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(33, 150, 243, 0.3);
+        }
+
+        .shortcuts {
+            text-align: center;
+            color: #999;
+            font-size: 0.9em;
+            margin-top: 20px;
+        }
+
+        .shortcuts kbd {
+            background: #f0f0f0;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9em;
+            border: 1px solid #ddd;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 400px;
+            padding: 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 18px;
+            font-family: 'Arial', 'Microsoft YaHei', sans-serif;
+            resize: vertical;
+            transition: border-color 0.3s ease;
+            direction: rtl;
+            text-align: right;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .input-textarea {
+            direction: ltr;
+            text-align: left;
+        }
+
+        .output-textarea {
+            background: #f5f5f5;
+            cursor: pointer;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            margin-top: 20px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #4caf50;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            opacity: 0;
+            transform: translateX(100%);
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .notification.show {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .container {
+                padding: 20px;
+            }
+
+            textarea {
+                min-height: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔄 阿拉伯语文本顺序转换工具</h1>
+        <p class="subtitle">使用 Unicode U+202E 反转文本显示顺序</p>
+        
+        <div class="main-content">
+            <div class="input-section">
+                <div class="section-label">
+                    <span>输入文本</span>
+                    <div class="button-group">
+                        <button class="btn-example" onclick="loadExample()">示例</button>
+                        <button class="btn-clear" onclick="clearInput()">清空</button>
+                    </div>
+                </div>
+                <textarea 
+                    id="inputText" 
+                    class="input-textarea" 
+                    placeholder="在此粘贴需要转换的文本..."
+                    oninput="convertText()"
+                ></textarea>
+            </div>
+
+            <div class="output-section">
+                <div class="section-label">
+                    <span>转换结果</span>
+                    <button class="btn-copy" onclick="copyOutput()">复制</button>
+                </div>
+                <textarea 
+                    id="outputText" 
+                    class="output-textarea" 
+                    placeholder="转换后的文本将显示在这里..."
+                    readonly
+                    onclick="selectOutput()"
+                ></textarea>
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-value" id="inputLength">0</div>
+                <div class="stat-label">输入字符数</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="outputLength">0</div>
+                <div class="stat-label">输出字符数</div>
+            </div>
+        </div>
+
+        <div class="shortcuts">
+            快捷键：<kbd>Ctrl</kbd> + <kbd>C</kbd> 复制结果 | <kbd>Ctrl</kbd> + <kbd>L</kbd> 清空输入
+        </div>
+    </div>
+
+    <div class="notification" id="notification">已复制到剪贴板！</div>
+
+    <script>
+        const RLO_CHAR = '\u202E'; // Right-to-Left Override
+
+        function convertText() {
+            const input = document.getElementById('inputText').value;
+            const output = document.getElementById('outputText');
+            
+            // 以词为单位反转顺序，词语内部不反转
+            // 1. 按空格分割成词语数组
+            // 2. 反转词语数组的顺序
+            // 3. 在每个词语前添加 RLO 字符，使每个词语作为一个整体反转显示
+            
+            // 按空格分割，保留空格信息
+            const words = input.split(/(\s+)/);
+            
+            // 过滤掉空字符串
+            const filteredWords = words.filter(word => word.length > 0);
+            
+            // 反转词语数组（包括空格）
+            const reversedWords = filteredWords.reverse();
+            
+            // 在每个非空白的词语前添加 RLO
+            const converted = reversedWords.map(word => {
+                // 如果是空白字符，直接返回
+                if (/^\s+$/.test(word)) {
+                    return word;
+                }
+                // 词语前添加 RLO，使整个词语作为一个整体反转显示
+                return RLO_CHAR + word;
+            }).join('');
+            
+            output.value = converted;
+            
+            // 更新统计信息
+            updateStats(input.length, converted.length);
+        }
+
+        function clearInput() {
+            document.getElementById('inputText').value = '';
+            document.getElementById('outputText').value = '';
+            updateStats(0, 0);
+        }
+
+        function copyOutput() {
+            const output = document.getElementById('outputText');
+            output.select();
+            output.setSelectionRange(0, 99999); // 移动设备支持
+            
+            try {
+                navigator.clipboard.writeText(output.value).then(() => {
+                    showNotification('已复制到剪贴板！');
+                }).catch(() => {
+                    // 降级方案
+                    document.execCommand('copy');
+                    showNotification('已复制到剪贴板！');
+                });
+            } catch (err) {
+                // 降级方案
+                document.execCommand('copy');
+                showNotification('已复制到剪贴板！');
+            }
+        }
+
+        function selectOutput() {
+            document.getElementById('outputText').select();
+        }
+
+        function updateStats(inputLen, outputLen) {
+            document.getElementById('inputLength').textContent = inputLen;
+            document.getElementById('outputLength').textContent = outputLen;
+        }
+
+        function showNotification(message) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 2000);
+        }
+
+        function loadExample() {
+            const exampleText = 'مرحبا بك في أداة تحويل النص العربي';
+            document.getElementById('inputText').value = exampleText;
+            convertText();
+            showNotification('已加载示例文本');
+        }
+
+        // 键盘快捷键支持
+        document.addEventListener('keydown', (e) => {
+            // Ctrl+C 或 Cmd+C - 复制输出（仅在输出框有内容时）
+            if ((e.ctrlKey || e.metaKey) && e.key === 'c') {
+                const output = document.getElementById('outputText').value;
+                if (output && document.activeElement.id !== 'inputText') {
+                    e.preventDefault();
+                    copyOutput();
+                }
+            }
+            // Ctrl+L 或 Cmd+L - 清空输入
+            if ((e.ctrlKey || e.metaKey) && e.key === 'l') {
+                if (document.activeElement.id === 'inputText') {
+                    e.preventDefault();
+                    clearInput();
+                }
+            }
+        });
+
+        // 页面加载时聚焦输入框
+        window.addEventListener('load', () => {
+            document.getElementById('inputText').focus();
+        });
+    </script>
+</body>
+</html>
+
